@@ -200,17 +200,22 @@ function HeroShowreelPreview() {
               setActiveIdx(idx);
               setProgress(0);
             }}
-            className={`relative rounded-xl overflow-hidden aspect-video border-2 transition-all cursor-pointer ${
+            className={`relative rounded-xl overflow-hidden aspect-video bg-slate-950 border-2 transition-all cursor-pointer ${
               idx === activeIdx
                 ? "border-blue-600 shadow-md shadow-blue-500/30 scale-[1.02]"
                 : "border-slate-200/80 opacity-60 hover:opacity-100"
             }`}
           >
             <video
-              src={clip.src}
+              src={`${clip.src}#t=2`}
               muted
               playsInline
-              preload="metadata"
+              preload="auto"
+              onLoadedMetadata={(e) => {
+                if (e.currentTarget.currentTime < 1.5) {
+                  e.currentTarget.currentTime = 2;
+                }
+              }}
               className="w-full h-full object-cover pointer-events-none"
             />
             {idx === activeIdx && (
@@ -509,7 +514,7 @@ function SelectedWorkSection() {
         </div>
 
         {/* Dynamic Editorial Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
           {featured.map((p, idx) => (
             <motion.div
               key={p.slug}
@@ -543,13 +548,13 @@ function SelectedWorkSection() {
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30 pointer-events-none" />
 
                   {/* Top Tags */}
-                  <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5 pointer-events-none">
+                  <div className="absolute top-3.5 left-3.5 z-10 flex flex-wrap items-center gap-1.5 max-w-[calc(100%-7.5rem)] pointer-events-none">
                     <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-2.5 py-1 rounded-full bg-slate-950/80 text-white backdrop-blur-md border border-white/10">
                       {p.aspect === "9:16" ? "9:16 REEL" : "16:9 CINEMATIC"}
                     </span>
                     {p.highlight && (
                       <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md backdrop-blur-md border border-blue-400/40 flex items-center gap-1">
-                        ★ FEATURED EDIT
+                        ★ FEATURED
                       </span>
                     )}
                   </div>
