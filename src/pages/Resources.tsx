@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { supabase } from "../lib/supabaseClient";
 import {
   Upload,
   Trash2,
@@ -150,13 +151,13 @@ export default function Resources() {
   const [sortBy, setSortBy] = useState<string>("newest");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  // Admin Auth States
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    return sessionStorage.getItem("yashfx_is_admin") === "true";
-  });
-  const [passcode, setPasscode] = useState("");
+  // Admin Auth States (backed by Supabase Auth)
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authError, setAuthError] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Upload Form States
   const [title, setTitle] = useState("");
@@ -173,25 +174,93 @@ export default function Resources() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Sync admin state with Supabase Auth session & load RLS-protected resources
   useEffect(() => {
-    sessionStorage.setItem("yashfx_is_admin", isAdmin ? "true" : "false");
-  }, [isAdmin]);
+    let mounted = true;
+    sessionStorage.removeItem("yashfx_is_admin");
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) {
+        setIsAdmin(Boolean(session?.user));
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setIsAdmin(Boolean(session?.user));
+      }
+    });
+
+    const fetchResources = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("resources")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (!error && data && data.length > 0 && mounted) {
+          const mapped: ResourceFile[] = data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            title: String(r.title),
+            description: String(r.description),
+            category: r.category as ResourceFile["category"],
+            fileName: String(r.file_name),
+            fileSize: String(r.file_size),
+            fileType: String(r.file_type),
+            downloads: Number(r.downloads || 0),
+            createdAt: r.created_at
+              ? String(r.created_at).split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          }));
+          setFiles(mapped);
+        }
+      } catch {
+        // Fallback to default/local resources if table is not yet provisioned
+      }
+    };
+
+    fetchResources();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcode === "yashfx2026" || passcode === "tamashhh2026") {
-      setIsAdmin(true);
-      setShowAuthModal(false);
-      setPasscode("");
-      setAuthError(false);
-      addToast("success", "Admin authentication successful!");
-    } else {
-      setAuthError(true);
-      addToast("error", "Incorrect admin passcode.");
+    if (!emailInput.trim() || !passwordInput) {
+      setAuthError("Please enter your administrator email and password.");
+      return;
     }
+
+    setIsAuthLoading(true);
+    setAuthError(null);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: emailInput.trim(),
+      password: passwordInput,
+    });
+    setIsAuthLoading(false);
+
+    if (error || !data.user) {
+      const msg = error?.message || "Authentication failed. Access denied.";
+      setAuthError(msg);
+      addToast("error", msg);
+      return;
+    }
+
+    setIsAdmin(true);
+    setShowAuthModal(false);
+    setEmailInput("");
+    setPasswordInput("");
+    setAuthError(null);
+    addToast("success", "Administrator authentication successful!");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     setIsAdmin(false);
     addToast("info", "Admin session ended.");
   };
@@ -335,6 +404,24 @@ export default function Resources() {
               };
 
               setFiles((prevFiles) => [newFile, ...prevFiles]);
+              supabase
+                .from("resources")
+                .insert({
+                  id: newFile.id,
+                  title: newFile.title,
+                  description: newFile.description,
+                  category: newFile.category,
+                  file_name: newFile.fileName,
+                  file_size: newFile.fileSize,
+                  file_type: newFile.fileType,
+                  downloads: newFile.downloads,
+                })
+                .then(({ error }) => {
+                  if (error && error.code === "42501") {
+                    setFiles((prev) => prev.filter((f) => f.id !== newFile.id));
+                    addToast("error", "Unauthorized: Supabase RLS policy denied upload.");
+                  }
+                });
               addToast("success", `Resource "${newFile.title}" uploaded successfully!`);
 
               setTitle("");
@@ -386,9 +473,23 @@ export default function Resources() {
       });
   };
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, resourceTitle: string) => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.user) {
+      addToast("error", "Administrator authentication required.");
+      return;
+    }
+
+    const { error } = await supabase.from("resources").delete().eq("id", id);
+    if (error && error.code === "42501") {
+      addToast("error", "Unauthorized: Supabase RLS policy denied deletion.");
+      return;
+    }
+
     setFiles((prev) => prev.filter((f) => f.id !== id));
-    addToast("info", `Resource "${title}" has been deleted.`);
+    addToast("info", `Resource "${resourceTitle}" has been deleted.`);
   };
 
   const filteredFiles = files.filter((f) => {
@@ -993,10 +1094,12 @@ export default function Resources() {
                 type="button"
                 onClick={() => {
                   setShowAuthModal(false);
-                  setPasscode("");
-                  setAuthError(false);
+                  setEmailInput("");
+                  setPasswordInput("");
+                  setAuthError(null);
                 }}
                 className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 transition-colors"
+                aria-label="Close authentication modal"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1006,39 +1109,55 @@ export default function Resources() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <h3 className="text-lg font-bold font-podium uppercase tracking-wider text-slate-900">
-                  Owner Authentication
+                  Administrator Sign In
                 </h3>
                 <p className="text-xs text-slate-600 max-w-xs mx-auto">
-                  Please enter your passcode to unlock upload, editing, and delete actions.
+                  Sign in with your authorized Supabase administrator account to unlock upload, editing, and delete actions.
                 </p>
               </div>
 
               <form onSubmit={handleLoginSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold">
-                    Admin Passcode
-                  </label>
-                  <input
-                    type="password"
-                    value={passcode}
-                    onChange={(e) => setPasscode(e.target.value)}
-                    placeholder="Enter owner passcode"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-center tracking-widest text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
-                    required
-                    autoFocus
-                  />
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold mb-1.5">
+                      Admin Email
+                    </label>
+                    <input
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="admin@yashfx.in"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold mb-1.5">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="Enter administrator password"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      required
+                    />
+                  </div>
                   {authError && (
-                    <p className="text-[10px] text-rose-600 font-semibold uppercase text-center mt-1">
-                      Passcode incorrect. Hint: yashfx2026
+                    <p className="text-[10px] text-rose-600 font-semibold text-center mt-1">
+                      {authError}
                     </p>
                   )}
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full btn-gradient flex items-center justify-center gap-2 p-3.5 rounded-xl text-xs font-semibold tracking-wider uppercase text-white"
+                  disabled={isAuthLoading}
+                  className="w-full btn-gradient flex items-center justify-center gap-2 p-3.5 rounded-xl text-xs font-semibold tracking-wider uppercase text-white disabled:opacity-60"
                 >
-                  Verify Access
+                  {isAuthLoading ? "Verifying..." : "Verify Access"}
                 </button>
               </form>
             </motion.div>
