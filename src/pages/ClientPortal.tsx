@@ -99,15 +99,41 @@ export default function ClientPortal() {
   const [deadline, setDeadline] = useState("");
 
   // UI States
-  const [isCreatorMode, setIsCreatorMode] = useState(() => {
-    return sessionStorage.getItem("yashfx_creator_auth") === "true" || sessionStorage.getItem("tamashhh_creator_auth") === "true";
-  });
+  const [isCreatorMode, setIsCreatorMode] = useState(false);
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("All");
   const [selectedProject, setSelectedProject] = useState<ProjectBrief | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+
+  // Sync Creator Mode with Supabase Auth session
+  useEffect(() => {
+    let mounted = true;
+    sessionStorage.removeItem("yashfx_creator_auth");
+    sessionStorage.removeItem("tamashhh_creator_auth");
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) {
+        setIsCreatorMode(Boolean(session?.user));
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setIsCreatorMode(Boolean(session?.user));
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Fetch from Supabase
   useEffect(() => {
@@ -429,11 +455,10 @@ export default function ClientPortal() {
             </label>
             <button
               id="creator-mode-switch"
-              onClick={() => {
+              onClick={async () => {
                 if (isCreatorMode) {
+                  await supabase.auth.signOut();
                   setIsCreatorMode(false);
-                  sessionStorage.removeItem("yashfx_creator_auth");
-                  sessionStorage.removeItem("tamashhh_creator_auth");
                   addToast("info", "Creator workspace deactivated.");
                 } else {
                   setShowPasswordPrompt(true);
@@ -979,10 +1004,11 @@ export default function ClientPortal() {
               <button
                 onClick={() => {
                   setShowPasswordPrompt(false);
+                  setEmailInput("");
                   setPasswordInput("");
                 }}
                 className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
-                aria-label="Close password prompt"
+                aria-label="Close creator login prompt"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -995,39 +1021,59 @@ export default function ClientPortal() {
                   Creator Verification
                 </span>
                 <h2 className="text-lg font-bold font-podium tracking-wide text-slate-900 mt-1">
-                  Enter Access Password
+                  Sign In with Supabase
                 </h2>
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  const correctPassword = import.meta.env.VITE_CREATOR_PASSWORD || "yashfx-admin";
-                  if (passwordInput === correctPassword || passwordInput === "yashfx-admin" || passwordInput === "tamashhh-admin") {
+                  if (!emailInput.trim() || !passwordInput) {
+                    addToast("error", "Please enter your email and password.");
+                    return;
+                  }
+                  setIsAuthLoading(true);
+                  const { error } = await supabase.auth.signInWithPassword({
+                    email: emailInput.trim(),
+                    password: passwordInput,
+                  });
+                  setIsAuthLoading(false);
+
+                  if (error) {
+                    addToast("error", error.message || "Authentication failed. Access denied.");
+                  } else {
                     setIsCreatorMode(true);
-                    sessionStorage.setItem("yashfx_creator_auth", "true");
                     setShowPasswordPrompt(false);
+                    setEmailInput("");
                     setPasswordInput("");
                     addToast("success", "Creator workspace mode activated!");
-                  } else {
-                    addToast("error", "Incorrect password. Access denied.");
                   }
                 }}
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-3"
               >
                 <input
+                  type="email"
+                  required
+                  placeholder="Creator email..."
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  autoFocus
+                  className="bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 w-full outline-none transition-all"
+                />
+                <input
                   type="password"
-                  placeholder="Enter creator password..."
+                  required
+                  placeholder="Password..."
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  autoFocus
                   className="bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 w-full outline-none transition-all"
                 />
                 <button
                   type="submit"
-                  className="btn-gradient w-full py-3 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 text-white"
+                  disabled={isAuthLoading}
+                  className="btn-gradient w-full py-3 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 text-white disabled:opacity-60"
                 >
-                  Verify Access
+                  {isAuthLoading ? "Verifying..." : "Verify Access"}
                 </button>
               </form>
             </motion.div>

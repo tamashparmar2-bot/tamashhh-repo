@@ -1,0 +1,11 @@
+# Cloudflare Pages Redirects & SPA Routing
+# Legacy case study routes -> Portfolio
+/work/* /portfolio 301
+/project/* /portfolio 301
+
+# Domain canonicalization -> www.yashfx.in
+https://yashfx.in/* https://www.yashfx.in/:splat 301
+https://tamashhh.vercel.app/* https://www.yashfx.in/:splat 301
+
+# React Router SPA fallback (serves index.html for client-side routes; static assets take precedence)
+/* /index.html 200
