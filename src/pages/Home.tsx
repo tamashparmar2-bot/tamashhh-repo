@@ -71,11 +71,11 @@ function SectionHeader({
    HERO INTERACTIVE SHOWREEL PREVIEW
    ═══════════════════════════════════════════════════════════════════════ */
 const HERO_CLIPS = [
-  { src: "/portfolio/ganesha-aagman.mp4", title: "Ganesha Aagman Showcase", format: "16:9 • FESTIVAL", category: "Commercial Film" },
   { src: "/portfolio/bairan-edit.mp4", title: "Bairan Cinematic Edit", format: "16:9 • MOTION", category: "Motion Graphics" },
+  { src: "/portfolio/navratri-project.mp4", title: "Navratri Cultural Showcase", format: "16:9 • FESTIVAL", category: "Commercial Editing" },
+  { src: "/portfolio/talking-head-motion.mp4", title: "Talking Head Motion Graphics", format: "9:16 • FEATURED", category: "Motion Graphics" },
   { src: "/portfolio/fronx-car-delivery.mp4", title: "Fronx Commercial Delivery", format: "16:9 • 4K", category: "Commercial" },
   { src: "/portfolio/dice-animation.mp4", title: "Kinetic Dice 3D Simulation", format: "9:16 • CGI", category: "3D Motion" },
-  { src: "/portfolio/cgi-saregama.mp4", title: "Saregama CGI Motion Spot", format: "9:16 • 3D", category: "CGI Reveal" },
 ];
 
 function HeroShowreelPreview() {
