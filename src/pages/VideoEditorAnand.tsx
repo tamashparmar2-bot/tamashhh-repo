@@ -390,13 +390,13 @@ export default function VideoEditorAnand() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="columns-1 md:columns-2 lg:columns-3 gap-6 [column-fill:_balance]">
             {localProjects.map((p) => (
               <div
                 key={p.slug}
                 onMouseEnter={(e) => handleMouseEnterVideo(e, p.slug)}
                 onMouseLeave={(e) => handleMouseLeaveVideo(e, p.slug)}
-                className={`anand-video-card group bg-white rounded-2xl overflow-hidden border ${p.highlight ? "border-2 border-blue-500 shadow-xl shadow-blue-500/10 ring-2 ring-blue-500/20" : "border-slate-200/90 shadow-sm"} hover:shadow-2xl hover:border-blue-400 transition-all duration-300`}
+                className={`anand-video-card break-inside-avoid mb-6 group bg-white rounded-2xl overflow-hidden border ${p.highlight ? "border-2 border-blue-500 shadow-xl shadow-blue-500/10 ring-2 ring-blue-500/20" : "border-slate-200/90 shadow-sm"} hover:shadow-2xl hover:border-blue-400 transition-all duration-300`}
               >
                 <div className="block">
                   <div

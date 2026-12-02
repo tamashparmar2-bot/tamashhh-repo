@@ -335,3 +335,24 @@ html.dark [class*="radial-gradient(#e2e8f0"] {
   background-image: radial-gradient(#1e293b 1px, transparent 1px) !important;
   opacity: 0.65 !important;
 }
+
+/* Infinite Brands Marquee Animation */
+@keyframes brand-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-brand-marquee {
+  animation: brand-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-brand-marquee {
+    animation: none;
+  }
+}

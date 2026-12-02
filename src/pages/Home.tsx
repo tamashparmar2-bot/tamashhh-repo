@@ -17,6 +17,7 @@ import {
   Clock
 } from "lucide-react";
 import { PROJECTS } from "../data/projects";
+import BrandsMarquee from "../components/BrandsMarquee";
 
 /* ──────────────────────── animation presets ──────────────────────── */
 const fadeUp: Variants = {
@@ -513,8 +514,8 @@ function SelectedWorkSection() {
           </Link>
         </div>
 
-        {/* Dynamic Editorial Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
+        {/* Dynamic Editorial Masonry Layout */}
+        <div className="columns-1 md:columns-2 lg:columns-3 gap-6 [column-fill:_balance]">
           {featured.map((p, idx) => (
             <motion.div
               key={p.slug}
@@ -524,7 +525,7 @@ function SelectedWorkSection() {
               transition={{ duration: 0.5, delay: idx * 0.08 }}
               onMouseEnter={(e) => handleMouseEnterVideo(e, p.slug)}
               onMouseLeave={(e) => handleMouseLeaveVideo(e, p.slug)}
-              className={`selected-work-card group bg-white rounded-2xl overflow-hidden border ${p.highlight ? "border-blue-500 shadow-lg shadow-blue-500/10 ring-2 ring-blue-500/20" : "border-slate-200/90 shadow-sm"} hover:shadow-2xl hover:border-blue-400 transition-all duration-300`}
+              className={`selected-work-card break-inside-avoid mb-6 group bg-white rounded-2xl overflow-hidden border ${p.highlight ? "border-blue-500 shadow-lg shadow-blue-500/10 ring-2 ring-blue-500/20" : "border-slate-200/90 shadow-sm"} hover:shadow-2xl hover:border-blue-400 transition-all duration-300`}
             >
               <div className="block">
                 {/* Visual Viewport with 16:9 or 9:16 aspect */}
@@ -1008,6 +1009,9 @@ export default function Home() {
       
       {/* 2. Hero with Large Animated Typography and Showreel */}
       <HeroSection />
+
+      {/* 2.5. Brands I've Worked With */}
+      <BrandsMarquee />
 
       {/* 3. Full-Width Cinematic Showreel */}
       <FullWidthShowreel />
