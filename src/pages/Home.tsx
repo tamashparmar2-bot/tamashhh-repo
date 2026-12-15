@@ -181,7 +181,7 @@ function HeroShowreelPreview() {
               </h4>
             </div>
             <span className="text-[11px] font-mono text-white/70">
-              1080P • 24FPS
+              1080P • 60FPS
             </span>
           </div>
 
@@ -395,7 +395,7 @@ function FullWidthShowreel() {
 
             <div className="flex items-center gap-3 text-xs font-mono text-slate-300">
               <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                1080P 24FPS
+                1080P 60FPS
               </span>
               <span className="hidden sm:inline">Official Master Reel</span>
             </div>
