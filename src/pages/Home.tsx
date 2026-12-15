@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, type Variants } from "framer-motion";
 import {
@@ -71,34 +71,11 @@ function SectionHeader({
 /* ═══════════════════════════════════════════════════════════════════════
    HERO INTERACTIVE SHOWREEL PREVIEW
    ═══════════════════════════════════════════════════════════════════════ */
-const HERO_CLIPS = [
-  { src: "/portfolio/bairan-edit.mp4", title: "Bairan Cinematic Edit", format: "16:9 • MOTION", category: "Motion Graphics" },
-  { src: "/portfolio/navratri-project.mp4", title: "Navratri Cultural Showcase", format: "16:9 • FESTIVAL", category: "Commercial Editing" },
-  { src: "/portfolio/talking-head-motion.mp4", title: "Talking Head Motion Graphics", format: "9:16 • FEATURED", category: "Motion Graphics" },
-  { src: "/portfolio/fronx-car-delivery.mp4", title: "Fronx Commercial Delivery", format: "16:9 • 4K", category: "Commercial" },
-  { src: "/portfolio/dice-animation.mp4", title: "Kinetic Dice 3D Simulation", format: "9:16 • CGI", category: "3D Motion" },
-];
-
 function HeroShowreelPreview() {
-  const [activeIdx, setActiveIdx] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isAudioMuted, setIsAudioMuted] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const DURATION_PER_CLIP = 7; // seconds
-
-  useEffect(() => {
-    setProgress(0);
-    const interval = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) {
-          setActiveIdx((prev) => (prev + 1) % HERO_CLIPS.length);
-          return 0;
-        }
-        return p + 100 / (DURATION_PER_CLIP * 20);
-      });
-    }, 50);
-    return () => clearInterval(interval);
-  }, [activeIdx]);
 
   const toggleSound = () => {
     setIsAudioMuted(!isAudioMuted);
@@ -107,7 +84,22 @@ function HeroShowreelPreview() {
     }
   };
 
-  const current = HERO_CLIPS[activeIdx];
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play().catch(() => {});
+      setIsPlaying(true);
+    } else {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    const video = videoRef.current;
+    if (!video || !video.duration) return;
+    setProgress((video.currentTime / video.duration) * 100);
+  };
 
   return (
     <div className="relative w-full flex flex-col gap-4">
@@ -115,14 +107,15 @@ function HeroShowreelPreview() {
       <div className="relative w-full aspect-[16/10] sm:aspect-[16/9.5] rounded-3xl overflow-hidden bg-slate-950 border border-slate-200/90 shadow-2xl shadow-blue-500/15 group">
         <video
           ref={videoRef}
-          key={current.src}
-          src={current.src}
+          src="/portfolio/yashfx-showreel.mp4"
           autoPlay
           muted={isAudioMuted}
           playsInline
           loop
           preload="auto"
-          className="w-full h-full object-cover transition-opacity duration-300"
+          onTimeUpdate={handleTimeUpdate}
+          onClick={togglePlay}
+          className="w-full h-full object-cover transition-opacity duration-300 cursor-pointer"
         />
 
         {/* Ambient Vignette & Overlays */}
@@ -135,11 +128,21 @@ function HeroShowreelPreview() {
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
             <span className="text-[11px] font-mono text-white/80 ml-2 hidden sm:inline">
-              yashfx_reel_master.mp4
+              yashfx_showreel_master.mp4
             </span>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Play/Pause Toggle */}
+            <button
+              onClick={togglePlay}
+              className="flex items-center justify-center w-7 h-7 rounded-full bg-black/60 hover:bg-blue-600 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-sm"
+              title={isPlaying ? "Pause" : "Play"}
+              aria-label={isPlaying ? "Pause showreel" : "Play showreel"}
+            >
+              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+            </button>
+
             {/* Audio Toggle */}
             <button
               onClick={toggleSound}
@@ -161,71 +164,35 @@ function HeroShowreelPreview() {
 
             {/* Live Indicator */}
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-300 bg-blue-900/70 border border-blue-500/40 px-2.5 py-1 rounded-full">
-              {current.format}
+              16:9 • SHOWREEL
             </span>
           </div>
         </div>
 
         {/* Bottom Metadata & Scrub Bar */}
-        <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 flex flex-col gap-2.5">
+        <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 flex flex-col gap-2.5 pointer-events-none">
           <div className="flex items-end justify-between">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-blue-400 font-bold">
-                {current.category}
+                Official Master Reel
               </span>
               <h4 className="text-white font-podium text-xl sm:text-2xl leading-none mt-0.5">
-                {current.title}
+                YASHFX Showreel
               </h4>
             </div>
             <span className="text-[11px] font-mono text-white/70">
-              0{activeIdx + 1} / 0{HERO_CLIPS.length}
+              1080P • 24FPS
             </span>
           </div>
 
           {/* Scrub bar */}
           <div className="relative w-full h-1 bg-white/20 rounded-full overflow-hidden">
             <div
-              className="h-full bg-blue-500 transition-none rounded-full"
+              className="h-full bg-blue-500 transition-all duration-150 rounded-full"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
-      </div>
-
-      {/* Clip Selectors Thumbnail Strip */}
-      <div className="grid grid-cols-5 gap-2 sm:gap-3">
-        {HERO_CLIPS.map((clip, idx) => (
-          <button
-            key={clip.src}
-            onClick={() => {
-              setActiveIdx(idx);
-              setProgress(0);
-            }}
-            className={`relative rounded-xl overflow-hidden aspect-video bg-slate-950 border-2 transition-all cursor-pointer ${
-              idx === activeIdx
-                ? "border-blue-600 shadow-md shadow-blue-500/30 scale-[1.02]"
-                : "border-slate-200/80 opacity-60 hover:opacity-100"
-            }`}
-          >
-            <video
-              src={`${clip.src}#t=2`}
-              muted
-              playsInline
-              preload="auto"
-              onLoadedMetadata={(e) => {
-                if (e.currentTarget.currentTime < 1.5) {
-                  e.currentTarget.currentTime = 2;
-                }
-              }}
-              className="w-full h-full object-cover pointer-events-none"
-            />
-            {idx === activeIdx && (
-              <div className="absolute inset-0 bg-blue-600/20 flex items-center justify-center">
-                <Play className="w-3.5 h-3.5 text-white fill-current" />
-              </div>
-            )}
-          </button>
-        ))}
       </div>
     </div>
   );
