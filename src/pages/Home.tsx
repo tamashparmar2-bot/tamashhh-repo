@@ -107,7 +107,7 @@ function HeroShowreelPreview() {
       <div className="relative w-full aspect-[16/10] sm:aspect-[16/9.5] rounded-3xl overflow-hidden bg-slate-950 border border-slate-200/90 shadow-2xl shadow-blue-500/15 group">
         <video
           ref={videoRef}
-          src="/portfolio/yashfx-showreel.mp4"
+          src="/portfolio/yashfx-hero-showreel.mp4"
           autoPlay
           muted={isAudioMuted}
           playsInline
@@ -395,7 +395,7 @@ function FullWidthShowreel() {
 
             <div className="flex items-center gap-3 text-xs font-mono text-slate-300">
               <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                1080P 60FPS
+                1080P 24FPS
               </span>
               <span className="hidden sm:inline">Official Master Reel</span>
             </div>
